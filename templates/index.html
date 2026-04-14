@@ -1,0 +1,900 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1.0"/>
+<title>TerraX — Know Your Land</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400;1,700;1,900&family=Raleway:wght@300;400;500;600;700&family=Noto+Sans+Devanagari:wght@300;400;600&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --black:#0f0f0f;--dark:#1a1a1a;--charcoal:#2e2e2e;
+  --grey:#5a5a5a;--grey-lt:#888;--grey-pale:#bbb;
+  --grey-bg:#f6f6f4;--off-white:#fafaf8;--white:#ffffff;
+  --green:#2e5c28;--green-mid:#3d7a35;--green-lt:#5a9e50;
+  --green-pale:#eaf3e6;--border:#dcdcd8;--shadow:rgba(0,0,0,.08);
+}
+html{scroll-behavior:smooth;}
+body{font-family:'Raleway',sans-serif;color:var(--charcoal);background:var(--white);overflow-x:hidden;}
+
+/* ═══ TOPBAR ═══ */
+.topbar{background:var(--black);color:rgba(255,255,255,.55);padding:9px 60px;display:flex;justify-content:space-between;align-items:center;font-size:11.5px;letter-spacing:.05em;z-index:200;position:relative;}
+.tb-l{display:flex;gap:26px;align-items:center;}
+.tb-i{display:flex;align-items:center;gap:7px;}
+.tb-r{display:flex;gap:16px;align-items:center;}
+.tb-a{color:rgba(255,255,255,.45);text-decoration:none;font-size:11px;transition:color .2s;}
+.tb-a:hover{color:#fff;}
+.lang-toggle{background:transparent;border:1px solid rgba(255,255,255,.2);color:rgba(255,255,255,.65);padding:3px 14px;font-family:'Raleway',sans-serif;font-size:11px;cursor:pointer;transition:all .2s;letter-spacing:.06em;}
+.lang-toggle:hover{border-color:#fff;color:#fff;}
+
+/* ═══ NAV ═══ */
+nav{background:rgba(255,255,255,.97);backdrop-filter:blur(16px);position:sticky;top:0;z-index:999;padding:0 60px;height:68px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border);box-shadow:0 2px 20px var(--shadow);}
+.nav-logo{font-family:'Playfair Display',serif;font-size:24px;font-weight:700;color:var(--green);letter-spacing:.04em;text-decoration:none;}
+.nav-links{display:flex;gap:28px;align-items:center;}
+.nav-links a{font-size:11px;font-weight:600;letter-spacing:.12em;text-transform:uppercase;color:var(--charcoal);text-decoration:none;cursor:pointer;padding-bottom:3px;border-bottom:2px solid transparent;transition:all .2s;}
+.nav-links a:hover{color:var(--green);border-bottom-color:var(--green-lt);}
+.nav-cta{background:var(--green)!important;color:#fff!important;padding:9px 22px;border-bottom:none!important;letter-spacing:.1em!important;transition:background .25s!important;}
+.nav-cta:hover{background:var(--black)!important;}
+
+/* ═══════════════════════════════════════
+   HERO  —  Real field photo background
+═══════════════════════════════════════ */
+.hero{position:relative;height:100vh;min-height:620px;max-height:960px;display:flex;align-items:center;justify-content:center;text-align:center;overflow:hidden;}
+
+/* Real photo layer */
+.hero-photo{
+  position:absolute;inset:0;z-index:0;
+  background-image:url('/static/hero.jpg');
+  background-size:cover;background-position:center 55%;background-repeat:no-repeat;
+}
+
+/* Dark gradient overlay — same as Wheattico */
+.hero-overlay{position:absolute;inset:0;z-index:1;background:linear-gradient(to bottom,rgba(10,25,8,.5) 0%,rgba(10,25,8,.35) 50%,rgba(10,25,8,.6) 100%);}
+
+/* Bottom soften */
+.hero-fade{position:absolute;bottom:0;left:0;right:0;height:220px;z-index:2;background:linear-gradient(to bottom,transparent,rgba(246,246,244,.25));}
+
+.hero-body{position:relative;z-index:3;max-width:800px;padding:0 32px;}
+
+.hero-tag{display:inline-block;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.3);backdrop-filter:blur(8px);color:rgba(255,255,255,.9);font-size:11px;font-weight:600;letter-spacing:.3em;text-transform:uppercase;padding:7px 20px;margin-bottom:26px;animation:riseIn .7s ease .1s both;}
+
+/* BIG italic serif — "WHEAT IS LIFE!" style */
+/* Grass-through-text: background-clip with field photo */
+.hero-headline{
+  font-family:'Playfair Display',serif;
+  font-size:clamp(56px,11vw,112px);
+  font-weight:900;font-style:italic;
+  line-height:1.0;letter-spacing:-.01em;
+  margin-bottom:24px;
+  animation:riseIn .7s ease .2s both;
+
+  /* Field photo shows through the text */
+  background-image:url('/static/hero.jpg');
+  background-size:cover;
+  background-position:center 55%;
+  background-attachment:fixed;
+  -webkit-background-clip:text;
+  -webkit-text-fill-color:transparent;
+  background-clip:text;
+  filter:drop-shadow(2px 4px 12px rgba(0,0,0,.5)) brightness(1.25) saturate(1.15);
+}
+
+.hero-sub{font-size:16px;font-weight:400;line-height:1.8;color:rgba(255,255,255,.78);max-width:520px;margin:0 auto 38px;animation:riseIn .7s ease .3s both;}
+
+.hero-btns{display:flex;gap:14px;justify-content:center;flex-wrap:wrap;animation:riseIn .7s ease .4s both;}
+.btn-primary{background:var(--green);color:#fff;border:none;padding:14px 36px;font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .3s;box-shadow:0 4px 20px rgba(46,92,40,.4);}
+.btn-primary:hover{background:var(--black);transform:translateY(-2px);box-shadow:0 8px 28px rgba(0,0,0,.3);}
+.btn-ghost{background:transparent;color:#fff;border:2px solid rgba(255,255,255,.65);padding:14px 36px;font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .3s;}
+.btn-ghost:hover{background:#fff;color:var(--green);}
+
+.scroll-cue{position:absolute;bottom:32px;left:50%;transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;align-items:center;gap:7px;}
+.scroll-cue span{font-size:10px;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.4);}
+.scroll-arr{width:18px;height:18px;border-right:2px solid rgba(255,255,255,.35);border-bottom:2px solid rgba(255,255,255,.35);transform:rotate(45deg);animation:bob 1.5s ease infinite;}
+@keyframes bob{0%,100%{transform:rotate(45deg) translateY(0);}50%{transform:rotate(45deg) translateY(5px);}}
+
+/* ═══ ICON STRIP ═══ */
+.icon-strip{background:#fff;border-bottom:1px solid var(--border);padding:38px 60px;display:flex;justify-content:center;}
+.ic-item{flex:1;max-width:240px;text-align:center;padding:0 28px;border-right:1px solid var(--border);}
+.ic-item:last-child{border-right:none;}
+.ic-circle{width:66px;height:66px;border-radius:50%;background:var(--green-pale);border:2px solid var(--green-lt);display:flex;align-items:center;justify-content:center;font-size:28px;margin:0 auto 13px;}
+.ic-label{font-family:'Playfair Display',serif;font-size:15px;font-weight:700;color:var(--black);margin-bottom:5px;}
+.ic-desc{font-size:12px;color:var(--grey);line-height:1.55;}
+
+/* ═══ ABOUT SPLIT ═══ */
+.about-sec{display:grid;grid-template-columns:1fr 1fr;padding:100px 60px;gap:80px;align-items:center;background:#fff;}
+.about-eye{font-size:10.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--green);margin-bottom:12px;display:flex;align-items:center;gap:10px;}
+.about-eye::before{content:'';width:22px;height:2px;background:var(--green);display:inline-block;}
+.about-title{font-family:'Playfair Display',serif;font-size:clamp(28px,3.5vw,44px);font-weight:700;line-height:1.2;color:var(--black);margin-bottom:18px;}
+.about-body{font-size:14px;color:var(--grey);line-height:1.9;margin-bottom:14px;}
+.about-nums{display:flex;gap:32px;margin-bottom:32px;padding-top:8px;}
+.anum{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;color:var(--green);line-height:1;}
+.albl{font-size:11px;color:var(--grey);letter-spacing:.08em;text-transform:uppercase;margin-top:5px;}
+.btn-solid{background:var(--green);color:#fff;border:none;padding:13px 30px;font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .3s;}
+.btn-solid:hover{background:var(--black);transform:translateY(-1px);}
+
+/* Photo side — uses REAL tomato photo */
+.photo-side{position:relative;}
+.photo-main{
+  width:100%;height:460px;overflow:hidden;
+  box-shadow:0 16px 48px rgba(0,0,0,.14);
+  position:relative;
+}
+.photo-main img{width:100%;height:100%;object-fit:cover;object-position:center;display:block;}
+.photo-badge{position:absolute;left:-28px;top:36px;background:var(--black);color:#fff;padding:18px 22px;text-align:center;box-shadow:0 8px 28px rgba(0,0,0,.22);z-index:2;}
+.bn{font-family:'Playfair Display',serif;font-size:34px;font-weight:700;color:#fff;line-height:1;}
+.bt{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--grey-pale);margin-top:5px;}
+.play-btn{position:absolute;right:-18px;bottom:42px;width:70px;height:70px;border-radius:50%;background:var(--green);color:#fff;font-size:22px;display:flex;align-items:center;justify-content:center;cursor:pointer;border:none;box-shadow:0 6px 24px rgba(46,92,40,.45);transition:all .3s;z-index:2;}
+.play-btn:hover{transform:scale(1.1);background:var(--black);}
+
+/* ═══ FEATURES ═══ */
+.feat-sec{background:var(--grey-bg);padding:90px 60px;}
+.sec-hd{text-align:center;margin-bottom:56px;}
+.sec-eye{font-size:10.5px;font-weight:700;letter-spacing:.3em;text-transform:uppercase;color:var(--green);margin-bottom:12px;display:block;}
+.sec-title{font-family:'Playfair Display',serif;font-size:clamp(26px,3.5vw,40px);font-weight:700;color:var(--black);line-height:1.25;}
+.feat-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:24px;}
+.feat-card{background:#fff;padding:38px 28px;border:1px solid var(--border);transition:all .3s;position:relative;overflow:hidden;}
+.feat-card::after{content:'';position:absolute;top:0;left:0;right:0;height:3px;background:var(--green);transform:scaleX(0);transform-origin:left;transition:transform .35s;}
+.feat-card:hover::after{transform:scaleX(1);}
+.feat-card:hover{transform:translateY(-6px);box-shadow:0 16px 40px var(--shadow);}
+.feat-ico{width:58px;height:58px;border-radius:50%;background:var(--green-pale);border:2px solid var(--green-lt);display:flex;align-items:center;justify-content:center;font-size:26px;margin-bottom:18px;}
+.feat-title{font-family:'Playfair Display',serif;font-size:18px;font-weight:700;color:var(--black);margin-bottom:10px;}
+.feat-desc{font-size:13px;color:var(--grey);line-height:1.75;}
+
+/* ═══ MAP ═══ */
+.map-sec{background:#fff;padding:100px 60px;}
+.map-layout{display:grid;grid-template-columns:1fr 380px;gap:44px;margin-top:54px;align-items:start;}
+.map-box{position:relative;box-shadow:0 8px 40px var(--shadow);}
+#lmap{width:100%;height:500px;}
+.pulse-layer{position:absolute;inset:0;z-index:500;pointer-events:none;display:none;align-items:center;justify-content:center;}
+.pulse-layer.on{display:flex;}
+.pring{position:absolute;width:150px;height:150px;border-radius:50%;border:2px solid var(--green);opacity:0;animation:pulseR 2.4s ease-out infinite;}
+.pring:nth-child(2){animation-delay:.8s;}.pring:nth-child(3){animation-delay:1.6s;}
+@keyframes pulseR{0%{transform:scale(.2);opacity:.85;}100%{transform:scale(2.2);opacity:0;}}
+.pdot{position:absolute;width:14px;height:14px;border-radius:50%;background:var(--green);border:3px solid #fff;box-shadow:0 0 12px rgba(46,92,40,.6);}
+.ctag{position:absolute;z-index:502;pointer-events:none;background:#fff;border:1px solid var(--green-lt);padding:6px 12px;font-size:12px;font-weight:700;color:var(--black);white-space:nowrap;box-shadow:0 3px 12px var(--shadow);opacity:0;transform:translateY(8px);transition:all .4s;}
+.ctag.on{opacity:1;transform:translateY(0);}
+.ctag::after{content:'';position:absolute;bottom:-7px;left:50%;transform:translateX(-50%);width:0;height:0;border-left:6px solid transparent;border-right:6px solid transparent;border-top:7px solid var(--green-lt);}
+.locate-btn{position:absolute;bottom:14px;right:14px;z-index:503;background:var(--green);color:#fff;border:none;padding:10px 18px;font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;cursor:pointer;transition:background .25s;display:flex;align-items:center;gap:7px;box-shadow:0 4px 16px rgba(46,92,40,.3);}
+.locate-btn:hover{background:var(--black);}
+.map-panel{display:flex;flex-direction:column;gap:11px;}
+.mp-card{background:var(--grey-bg);border:1px solid var(--border);padding:22px 20px;}
+.mp-title{font-family:'Playfair Display',serif;font-size:20px;font-weight:700;color:var(--black);margin-bottom:4px;}
+.mp-sub{font-size:12px;color:var(--grey);}
+.mp-status{display:flex;align-items:center;gap:10px;padding:12px 18px;background:#fff;border:1px solid var(--border);font-size:12px;color:var(--grey);}
+.sdot{width:8px;height:8px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background .3s;}
+.sdot.on{background:#4caf50;box-shadow:0 0 6px rgba(76,175,80,.6);animation:sPulse 2s infinite;}
+@keyframes sPulse{0%,100%{box-shadow:0 0 6px rgba(76,175,80,.5);}50%{box-shadow:0 0 14px rgba(76,175,80,.9);}}
+.crop-list{display:flex;flex-direction:column;gap:1px;}
+.crop-row{background:#fff;border:1px solid var(--border);padding:13px 16px;display:flex;align-items:center;justify-content:space-between;opacity:0;transform:translateX(10px);transition:opacity .4s,transform .4s,background .2s;}
+.crop-row.on{opacity:1;transform:translateX(0);}
+.crop-row:hover{background:var(--green-pale);}
+.crk{width:28px;height:28px;border-radius:50%;background:var(--green-pale);display:flex;align-items:center;justify-content:center;font-family:'Playfair Display',serif;font-size:13px;font-weight:700;color:var(--green);flex-shrink:0;}
+.cri{flex:1;padding:0 12px;}
+.crn{font-size:13px;font-weight:700;color:var(--black);}
+.crw{font-size:11px;color:var(--grey);}
+.crpv{font-size:13px;font-weight:700;color:var(--green);text-align:right;}
+.crpl{font-size:10px;color:var(--grey);text-align:right;letter-spacing:.06em;}
+.btn-full{width:100%;padding:14px;background:var(--green);color:#fff;border:none;font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;cursor:pointer;transition:background .25s;display:none;}
+.btn-full:hover{background:var(--black);}
+
+/* ═══ FORM ═══ */
+.form-sec{background:var(--grey-bg);padding:100px 60px;}
+.form-layout{display:grid;grid-template-columns:1fr 1fr;gap:60px;margin-top:54px;}
+.fl-title{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--black);margin-bottom:10px;}
+.fl-body{font-size:13px;color:var(--grey);line-height:1.82;margin-bottom:28px;}
+.mkt-tbl{width:100%;border-collapse:collapse;background:#fff;border:1px solid var(--border);}
+.mkt-tbl th{padding:10px 14px;font-size:10px;font-weight:700;letter-spacing:.15em;text-transform:uppercase;color:var(--grey);background:var(--grey-bg);border-bottom:2px solid var(--border);text-align:left;}
+.mkt-tbl td{padding:11px 14px;font-size:13px;border-bottom:1px solid var(--border);}
+.mkt-tbl tr:last-child td{border-bottom:none;}
+.mkt-tbl tr:hover td{background:var(--green-pale);}
+.pv{font-weight:700;color:var(--black);}
+.up{color:#2e7d32;font-size:11px;font-weight:700;}
+.dn{color:#c62828;font-size:11px;font-weight:700;}
+.mkt-src{font-size:11px;color:var(--grey);font-style:italic;margin-top:8px;}
+
+/* Form card */
+.fc{background:#fff;border:1px solid var(--border);padding:38px 34px;box-shadow:0 4px 28px var(--shadow);}
+.fc-t{font-family:'Playfair Display',serif;font-size:22px;font-weight:700;color:var(--black);margin-bottom:4px;}
+.fc-s{font-size:12px;color:var(--grey);margin-bottom:24px;}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px;}
+.fg{margin-bottom:18px;}
+.fl{display:block;font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--charcoal);margin-bottom:7px;}
+select,input[type="number"]{width:100%;background:var(--grey-bg);border:1px solid var(--border);padding:10px 12px;color:var(--black);font-family:'Raleway',sans-serif;font-size:14px;outline:none;transition:border .2s,background .2s;}
+select:focus,input[type="number"]:focus{border-color:var(--green);background:#fff;}
+select{cursor:pointer;appearance:none;padding-right:32px;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6'%3E%3Cpath d='M1 1l4 4 4-4' stroke='%232e5c28' stroke-width='1.5' fill='none' stroke-linecap='round'/%3E%3C/svg%3E");background-repeat:no-repeat;background-position:right 10px center;background-size:10px;background-color:var(--grey-bg);}
+select:focus{background-color:#fff;}
+select option{background:#fff;}
+.afl-btn{width:100%;margin-top:6px;background:var(--green-pale);border:1px solid var(--green-lt);color:var(--green);padding:7px;font-family:'Raleway',sans-serif;font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.afl-btn:hover{background:var(--green);color:#fff;}
+.divider{height:1px;background:var(--border);margin:18px 0;}
+.lang-row{display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap;}
+.lang-row span{font-size:10px;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--charcoal);}
+.lradio{display:flex;gap:6px;}
+.lradio label{display:flex;align-items:center;gap:6px;cursor:pointer;font-size:13px;color:var(--grey);padding:6px 14px;border:1px solid var(--border);transition:all .2s;}
+.lradio label:has(input:checked){border-color:var(--green);background:var(--green-pale);color:var(--green);}
+.lradio input[type="radio"]{accent-color:var(--green);}
+.pgrid{display:grid;grid-template-columns:1fr 1fr;gap:14px 18px;margin-bottom:22px;}
+.pf{position:relative;}
+.pf input[type="number"]{padding-right:40px;}
+.uh{position:absolute;right:10px;top:11px;font-size:10px;color:var(--grey);pointer-events:none;}
+input[type="range"]{width:100%;margin-top:7px;appearance:none;height:3px;background:var(--border);cursor:pointer;outline:none;}
+input[type="range"]::-webkit-slider-thumb{appearance:none;width:15px;height:15px;background:var(--green);border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px var(--shadow);cursor:pointer;}
+.rl{display:flex;justify-content:space-between;font-size:10px;color:var(--grey);margin-top:4px;}
+input[type=number]::-webkit-inner-spin-button{opacity:.25;}
+.err-box{background:#fff3f3;border-left:3px solid #c62828;padding:10px 14px;font-size:12px;color:#c62828;margin-bottom:14px;display:none;}
+.btn-analyse{width:100%;padding:16px;background:var(--green);color:#fff;border:none;font-family:'Raleway',sans-serif;font-size:13px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:all .3s;}
+.btn-analyse:hover{background:var(--black);transform:translateY(-1px);}
+.btn-analyse:disabled{background:var(--grey-pale);cursor:not-allowed;transform:none;}
+.spin{display:inline-block;width:13px;height:13px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;border-radius:50%;animation:sp .7s linear infinite;vertical-align:middle;margin-right:8px;}
+@keyframes sp{to{transform:rotate(360deg);}}
+
+/* ═══ RESULTS ═══ */
+.results-sec{display:none;background:#fff;padding:90px 60px;}
+.ml-badge{display:inline-flex;align-items:center;gap:8px;background:var(--green-pale);border:1px solid var(--green-lt);padding:7px 16px;margin-bottom:22px;font-size:12px;color:var(--green);font-weight:700;border-radius:2px;}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:34px;padding:14px 18px;background:var(--grey-bg);border:1px solid var(--border);}
+.chip{font-size:12px;color:var(--grey);}
+.chip strong{color:var(--green);font-weight:700;}
+.res-grid{display:grid;grid-template-columns:1fr 1fr;gap:20px;}
+.rc{background:var(--grey-bg);border:1px solid var(--border);padding:28px 24px;border-top:3px solid var(--green);transition:all .25s;}
+.rc:nth-child(2){border-top-color:var(--charcoal);}
+.rc:nth-child(3){border-top-color:var(--grey-lt);}
+.rc:nth-child(4){border-top-color:var(--green-lt);}
+.rc:hover{box-shadow:0 8px 28px var(--shadow);transform:translateY(-4px);}
+.re{font-size:10px;font-weight:700;letter-spacing:.24em;text-transform:uppercase;color:var(--green);margin-bottom:8px;display:flex;align-items:center;gap:8px;}
+.re::before{content:'';width:14px;height:2px;background:currentColor;display:inline-block;}
+.ric{font-size:26px;margin-bottom:10px;display:block;}
+.rcont{font-size:14px;line-height:1.85;color:var(--grey);white-space:pre-wrap;}
+.rcont strong{color:var(--black);font-weight:700;}
+.btn-reset{margin-top:32px;padding:12px 26px;border:2px solid var(--border);background:transparent;color:var(--grey);font-family:'Raleway',sans-serif;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;transition:all .25s;}
+.btn-reset:hover{border-color:var(--green);color:var(--green);}
+
+/* ═══ FOOTER ═══ */
+footer{background:var(--black);color:rgba(255,255,255,.55);padding:60px 60px 28px;}
+.ft{display:grid;grid-template-columns:2fr 1fr 1fr 1fr;gap:48px;margin-bottom:44px;padding-bottom:38px;border-bottom:1px solid rgba(255,255,255,.09);}
+.fl-logo{font-family:'Playfair Display',serif;font-size:26px;font-weight:700;color:#fff;margin-bottom:10px;}
+.fl-desc{font-size:12px;line-height:1.8;}
+.fc-col h4{font-size:10px;font-weight:700;letter-spacing:.22em;text-transform:uppercase;color:rgba(255,255,255,.28);margin-bottom:14px;}
+.fc-col a{display:block;font-size:12px;color:rgba(255,255,255,.42);text-decoration:none;margin-bottom:8px;transition:color .2s;cursor:pointer;}
+.fc-col a:hover{color:#fff;}
+.fb{display:flex;justify-content:space-between;font-size:11px;color:rgba(255,255,255,.2);}
+
+/* ═══ ANIMATIONS ═══ */
+@keyframes riseIn{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+::-webkit-scrollbar{width:5px;}
+::-webkit-scrollbar-track{background:var(--grey-bg);}
+::-webkit-scrollbar-thumb{background:var(--green-lt);}
+
+/* ═══ RESPONSIVE ═══ */
+@media(max-width:1100px){
+  .topbar,nav,.about-sec,.feat-sec,.map-sec,.form-sec,.results-sec,footer{padding-left:28px;padding-right:28px;}
+  .about-sec,.map-layout,.form-layout{grid-template-columns:1fr;gap:44px;}
+  .feat-grid{grid-template-columns:1fr 1fr;}
+  .res-grid{grid-template-columns:1fr;}
+  .ft{grid-template-columns:1fr 1fr;}
+  .two-col,.pgrid{grid-template-columns:1fr;}
+  .icon-strip{flex-wrap:wrap;padding:28px 28px;}
+  .ic-item{border-right:none;border-bottom:1px solid var(--border);padding:14px 0;}
+  .ic-item:last-child{border-bottom:none;}
+}
+@media(max-width:640px){
+  .topbar{display:none;}nav{padding:0 18px;}
+  .nav-links{gap:10px;}.nav-links a{font-size:10px;}
+  .feat-grid{grid-template-columns:1fr;}
+  .hero-headline{font-size:52px;}
+}
+</style>
+</head>
+<body>
+
+<!-- TOPBAR -->
+<div class="topbar">
+  <div class="tb-l">
+    <div class="tb-i">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="opacity:.45"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0118 0z"/><circle cx="12" cy="10" r="3"/></svg>
+      India's Premier Crop Intelligence Platform
+    </div>
+    <div class="tb-i">
+      <svg width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" style="opacity:.45"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>
+      Mon–Sat &nbsp;9 am – 6 pm IST
+    </div>
+  </div>
+  <div class="tb-r">
+    <a class="tb-a" href="https://agmarknet.gov.in" target="_blank">Agmarknet</a>
+    <a class="tb-a" href="https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset" target="_blank">Dataset</a>
+    <button class="lang-toggle" onclick="toggleLang()" id="langBtn">हिंदी</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<nav>
+  <a class="nav-logo" href="#">TerraX</a>
+  <div class="nav-links">
+    <a onclick="goTo('home-sec')">Home</a>
+    <a onclick="goTo('feat-sec')">Features</a>
+    <a onclick="goTo('map-sec')">Field Map</a>
+    <a onclick="goTo('form-sec')">Market</a>
+    <a onclick="goTo('form-sec')">Contact</a>
+    <a onclick="goTo('form-sec')" class="nav-cta" id="nav-cta">Analyse Field</a>
+  </div>
+</nav>
+
+<!-- ═══ HERO ═══ -->
+<section class="hero" id="home-sec">
+  <div class="hero-photo"></div>
+  <div class="hero-overlay"></div>
+  <div class="hero-fade"></div>
+  <div class="hero-body">
+    <span class="hero-tag" id="h-tag">AI-Powered Crop Recommendation System</span>
+    <h1 class="hero-headline" id="h-title">Your Land Is Life!</h1>
+    <p class="hero-sub" id="h-sub">It is a long established fact that science-backed crop intelligence transforms yields. TerraX analyses your soil, climate &amp; location to guide every Indian farmer toward their best harvest.</p>
+    <div class="hero-btns">
+      <button class="btn-primary" onclick="goTo('form-sec')" id="h-btn1">Analyse My Field</button>
+      <button class="btn-ghost"   onclick="goTo('map-sec')"  id="h-btn2">Explore Field Map</button>
+    </div>
+  </div>
+  <div class="scroll-cue"><span>Scroll</span><div class="scroll-arr"></div></div>
+</section>
+
+<!-- ICON STRIP -->
+<div class="icon-strip">
+  <div class="ic-item"><div class="ic-circle">🌱</div><div class="ic-label" id="ic1l">98.7% Accuracy</div><div class="ic-desc" id="ic1d">Random Forest + Claude AI on 2,200+ Kaggle samples</div></div>
+  <div class="ic-item"><div class="ic-circle">🗺️</div><div class="ic-label" id="ic2l">Live Field Map</div><div class="ic-desc" id="ic2d">Pin your location, see animated crop radius with best matches</div></div>
+  <div class="ic-item"><div class="ic-circle">💹</div><div class="ic-label" id="ic3l">Mandi Prices</div><div class="ic-desc" id="ic3d">Live rates from Agmarknet with ₹/acre profit estimates</div></div>
+  <div class="ic-item"><div class="ic-circle">🌍</div><div class="ic-label" id="ic4l">20+ States</div><div class="ic-desc" id="ic4d">Auto-filled regional soil &amp; climate defaults for India</div></div>
+</div>
+
+<!-- ABOUT SPLIT — real tomato photo -->
+<section class="about-sec" id="about-sec">
+  <div>
+    <p class="about-eye" id="ab-eye">About TerraX</p>
+    <h2 class="about-title" id="ab-title">A Traditional<br>Indian Farm…</h2>
+    <p class="about-body" id="ab-b1">When you picture a traditional Indian farm in classic, idyllic perfection — this is what TerraX brings to life. Science meets soil, data meets dharti. Charming culture of the village, powered by AI.</p>
+    <p class="about-body" id="ab-b2">All our farming intelligence nourishes every guest with AI-driven insights tailored to their exact field conditions — N, P, K, temperature, humidity, pH and rainfall — all in one place.</p>
+    <div class="about-nums">
+      <div><div class="anum">22+</div><div class="albl">Crops</div></div>
+      <div><div class="anum">7</div><div class="albl">Parameters</div></div>
+      <div><div class="anum">98%</div><div class="albl">Accuracy</div></div>
+    </div>
+    <button class="btn-solid" onclick="goTo('form-sec')" id="ab-btn">Analyse My Field</button>
+  </div>
+  <div class="photo-side">
+    <div class="photo-badge"><div class="bn">22+</div><div class="bt">Crops</div></div>
+    <div class="photo-main">
+      <img src="/static/farm.jpg" alt="Traditional Indian farm"/>
+    </div>
+    <button class="play-btn" onclick="goTo('map-sec')">▶</button>
+  </div>
+</section>
+
+<!-- FEATURES -->
+<section class="feat-sec" id="feat-sec">
+  <div class="sec-hd">
+    <span class="sec-eye">What We Offer</span>
+    <h2 class="sec-title">Built for Every Indian Farmer</h2>
+  </div>
+  <div class="feat-grid">
+    <div class="feat-card"><div class="feat-ico">🌱</div><h3 class="feat-title">Precision Crop Matching</h3><p class="feat-desc">Enter 7 soil and climate parameters. Our Random Forest model trained on 2,200 Kaggle samples returns your top 3 crops with 98%+ accuracy — boosted by Claude AI insights for full analysis.</p></div>
+    <div class="feat-card"><div class="feat-ico">🗺️</div><h3 class="feat-title">Location Intelligence</h3><p class="feat-desc">Drop a pin anywhere in India. An animated pulsing radius shows your field boundary, and region-specific soil defaults auto-fill your form — powered by free OpenStreetMap, no API key needed.</p></div>
+    <div class="feat-card"><div class="feat-ico">💹</div><h3 class="feat-title">Profit & Market Rates</h3><p class="feat-desc">See ₹/acre profit estimates for your top crop alongside live mandi prices. Seasonal crop rotation plans and climate resilience tips are included in every full TerraX analysis.</p></div>
+  </div>
+</section>
+
+<!-- MAP -->
+<section class="map-sec" id="map-sec">
+  <div class="sec-hd">
+    <span class="sec-eye">Field Intelligence</span>
+    <h2 class="sec-title">Your Land, Visualised</h2>
+  </div>
+  <div class="map-layout">
+    <div class="map-box">
+      <div id="lmap"></div>
+      <div class="pulse-layer" id="pl"><div class="pring"></div><div class="pring"></div><div class="pring"></div><div class="pdot"></div></div>
+      <div class="ctag" id="ct1" style="top:26%;left:16%;">🌾 Rice</div>
+      <div class="ctag" id="ct2" style="top:16%;right:18%;">🌽 Maize</div>
+      <div class="ctag" id="ct3" style="bottom:24%;left:36%;">🫘 Chickpea</div>
+      <button class="locate-btn" onclick="locateUser()"><span>📍</span><span id="loc-btn">Locate My Field</span></button>
+    </div>
+    <div class="map-panel">
+      <div class="mp-card"><h3 class="mp-title" id="radar-t">Field Radar</h3><p class="mp-sub" id="radar-s">Click map or tap Locate to scan your area</p></div>
+      <div class="mp-status"><div class="sdot" id="sdot"></div><span id="stext">Waiting for location…</span></div>
+      <div class="crop-list" id="cropList"></div>
+      <button class="btn-full" id="radarBtn" onclick="goTo('form-sec')">Run Full Analysis →</button>
+    </div>
+  </div>
+</section>
+
+<!-- FORM -->
+<section class="form-sec" id="form-sec">
+  <div class="sec-hd">
+    <span class="sec-eye">Field Assessment</span>
+    <h2 class="sec-title">Analyse Your Field</h2>
+  </div>
+  <div class="form-layout">
+    <!-- Left: market prices -->
+    <div>
+      <h3 class="fl-title" id="mkt-title">Live Market Prices</h3>
+      <p class="fl-body" id="mkt-body">Current mandi rates from Agmarknet — India's national agricultural market monitoring portal. Updated daily to help you plan the most profitable crop for the season.</p>
+      <table class="mkt-tbl">
+        <thead><tr><th>Crop</th><th>₹/Quintal</th><th>Change</th></tr></thead>
+        <tbody>
+          <tr><td>Rice (Paddy)</td><td class="pv">₹2,183</td><td class="up">↑ 1.2%</td></tr>
+          <tr><td>Wheat</td><td class="pv">₹2,275</td><td class="up">↑ 0.8%</td></tr>
+          <tr><td>Maize</td><td class="pv">₹1,870</td><td class="dn">↓ 0.3%</td></tr>
+          <tr><td>Chickpea (Chana)</td><td class="pv">₹5,440</td><td class="up">↑ 2.1%</td></tr>
+          <tr><td>Cotton</td><td class="pv">₹6,620</td><td class="up">↑ 0.5%</td></tr>
+          <tr><td>Sugarcane</td><td class="pv">₹315</td><td class="dn">↓ 0.1%</td></tr>
+          <tr><td>Soybean</td><td class="pv">₹3,980</td><td class="up">↑ 1.4%</td></tr>
+          <tr><td>Mustard</td><td class="pv">₹5,200</td><td class="up">↑ 0.9%</td></tr>
+        </tbody>
+      </table>
+      <p class="mkt-src">Source: Agmarknet · Rates indicative · Updated daily</p>
+    </div>
+
+    <!-- Right: form card -->
+    <div class="fc" id="formCard">
+      <h3 class="fc-t" id="fc-title">Soil &amp; Field Data</h3>
+      <p class="fc-s" id="fc-sub">Fill in your parameters for a personalised crop recommendation</p>
+
+      <div class="two-col">
+        <div class="fg" style="margin-bottom:0">
+          <label class="fl" id="lbl-state">State</label>
+          <select id="stateSelect" onchange="popDistricts()">
+            <option value="">Select State</option>
+            <option value="MP">Madhya Pradesh</option><option value="UP">Uttar Pradesh</option>
+            <option value="MH">Maharashtra</option><option value="PB">Punjab</option>
+            <option value="HR">Haryana</option><option value="RJ">Rajasthan</option>
+            <option value="GJ">Gujarat</option><option value="AP">Andhra Pradesh</option>
+            <option value="TN">Tamil Nadu</option><option value="KA">Karnataka</option>
+            <option value="WB">West Bengal</option><option value="BR">Bihar</option>
+            <option value="OR">Odisha</option><option value="AS">Assam</option>
+            <option value="JH">Jharkhand</option><option value="CG">Chhattisgarh</option>
+            <option value="UK">Uttarakhand</option><option value="HP">Himachal Pradesh</option>
+            <option value="KL">Kerala</option><option value="TS">Telangana</option>
+          </select>
+        </div>
+        <div class="fg" style="margin-bottom:0">
+          <label class="fl" id="lbl-dist">District</label>
+          <select id="distSel"><option value="">Select District</option></select>
+          <button class="afl-btn" id="afl-btn" onclick="autoFill()">⚡ Auto-fill climate data</button>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="lang-row">
+        <span id="lang-label">Response Language</span>
+        <div class="lradio">
+          <label><input type="radio" name="rlang" value="English" checked> English</label>
+          <label><input type="radio" name="rlang" value="Hindi"> हिंदी</label>
+        </div>
+      </div>
+
+      <div class="pgrid">
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-N">Nitrogen (N)</label><input type="number" id="N" value="90" min="0" max="140" step="1" oninput="sR('N')"/><span class="uh">kg/ha</span><input type="range" id="N-r" min="0" max="140" value="90" oninput="sI('N')"/><div class="rl"><span>0</span><span>140</span></div></div>
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-P">Phosphorus (P)</label><input type="number" id="P" value="42" min="5" max="145" step="1" oninput="sR('P')"/><span class="uh">kg/ha</span><input type="range" id="P-r" min="5" max="145" value="42" oninput="sI('P')"/><div class="rl"><span>5</span><span>145</span></div></div>
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-K">Potassium (K)</label><input type="number" id="K" value="43" min="5" max="205" step="1" oninput="sR('K')"/><span class="uh">kg/ha</span><input type="range" id="K-r" min="5" max="205" value="43" oninput="sI('K')"/><div class="rl"><span>5</span><span>205</span></div></div>
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-temp">Temperature</label><input type="number" id="temperature" value="24" min="8" max="44" step="0.5" oninput="sR('temperature')"/><span class="uh">°C</span><input type="range" id="temperature-r" min="8" max="44" value="24" step="0.5" oninput="sI('temperature')"/><div class="rl"><span>8°</span><span>44°</span></div></div>
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-hum">Humidity</label><input type="number" id="humidity" value="82" min="14" max="100" step="1" oninput="sR('humidity')"/><span class="uh">%</span><input type="range" id="humidity-r" min="14" max="100" value="82" oninput="sI('humidity')"/><div class="rl"><span>14%</span><span>100%</span></div></div>
+        <div class="pf fg" style="margin-bottom:0"><label class="fl" id="lbl-ph">Soil pH</label><input type="number" id="ph" value="6.5" min="3.5" max="10" step="0.1" oninput="sR('ph')"/><span class="uh">pH</span><input type="range" id="ph-r" min="3.5" max="10" value="6.5" step="0.1" oninput="sI('ph')"/><div class="rl"><span>3.5</span><span>10</span></div></div>
+        <div class="pf fg" style="margin-bottom:0;grid-column:1/-1"><label class="fl" id="lbl-rain">Rainfall</label><input type="number" id="rainfall" value="202" min="20" max="300" step="1" oninput="sR('rainfall')"/><span class="uh">mm</span><input type="range" id="rainfall-r" min="20" max="300" value="202" oninput="sI('rainfall')"/><div class="rl"><span>20</span><span>300</span></div></div>
+      </div>
+
+      <div class="err-box" id="errBox"><span id="errMsg"></span></div>
+      <button class="btn-analyse" id="analyzeBtn" onclick="analyse()"><span id="analyse-txt">Analyse My Field</span></button>
+    </div>
+  </div>
+</section>
+
+<!-- RESULTS -->
+<section class="results-sec" id="results-sec">
+  <div class="sec-hd">
+    <span class="sec-eye">Analysis Complete</span>
+    <h2 class="sec-title" id="res-title">Your Crop Recommendations</h2>
+  </div>
+  <div id="mlBadge" style="display:none" class="ml-badge">🤖 ML Predicted: <strong id="mlPred"></strong></div>
+  <div class="chips" id="chips"></div>
+  <div class="res-grid">
+    <div class="rc"><p class="re" id="lbl-bc">Best Crop Match</p><span class="ric">🌾</span><div class="rcont" id="res-bc"></div></div>
+    <div class="rc"><p class="re" id="lbl-ro">Crop Rotation Plan</p><span class="ric">🔄</span><div class="rcont" id="res-ro"></div></div>
+    <div class="rc"><p class="re" id="lbl-cl">Climate Adaptation</p><span class="ric">🌤️</span><div class="rcont" id="res-cl"></div></div>
+    <div class="rc"><p class="re" id="lbl-pr">Profit Estimate</p><span class="ric">💰</span><div class="rcont" id="res-pr"></div></div>
+  </div>
+  <button class="btn-reset" onclick="resetForm()">← Analyse Another Field</button>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <div class="ft">
+    <div><div class="fl-logo">TerraX</div><p class="fl-desc">AI-powered crop intelligence for every Indian farmer. Science-backed. Location-aware. Profit-focused. Built with Python, Flask and Claude AI.</p></div>
+    <div class="fc-col"><h4>Platform</h4><a onclick="goTo('map-sec')">Field Map</a><a onclick="goTo('form-sec')">Analyse Field</a><a>Market Prices</a></div>
+    <div class="fc-col"><h4>Resources</h4><a href="https://www.kaggle.com/datasets/atharvaingle/crop-recommendation-dataset" target="_blank">Kaggle Dataset</a><a href="https://agmarknet.gov.in" target="_blank">Agmarknet</a><a href="https://console.anthropic.com" target="_blank">Claude AI API</a></div>
+    <div class="fc-col"><h4>Project</h4><a>TerraX Innovators</a><a>Nikunj Sen</a></div>
+  </div>
+  <div class="fb"><span>© 2024 TerraX Innovators · Empowering Indian Farmers with AI</span><span>Python · Flask · Claude AI · Kaggle · Leaflet</span></div>
+</footer>
+
+<!-- ═══════════════════════════════════
+     JAVASCRIPT
+═══════════════════════════════════ -->
+<script>
+/* ── location data ── */
+const LD={
+  MP:{d:["Bhopal","Indore","Jabalpur","Gwalior","Ujjain","Sagar","Rewa","Satna","Dewas","Chhindwara"],c:{temperature:26,humidity:65,rainfall:112,ph:6.8,N:85,P:40,K:45}},
+  UP:{d:["Lucknow","Kanpur","Agra","Varanasi","Allahabad","Meerut","Gorakhpur","Bareilly","Mathura","Aligarh"],c:{temperature:25,humidity:70,rainfall:95,ph:7.2,N:90,P:38,K:42}},
+  MH:{d:["Pune","Nashik","Nagpur","Aurangabad","Solapur","Kolhapur","Amravati","Ahmednagar","Latur","Nanded"],c:{temperature:27,humidity:68,rainfall:130,ph:6.5,N:80,P:45,K:50}},
+  PB:{d:["Amritsar","Ludhiana","Jalandhar","Patiala","Bathinda","Mohali","Gurdaspur","Ferozepur","Fazilka","Hoshiarpur"],c:{temperature:22,humidity:60,rainfall:75,ph:7.5,N:110,P:55,K:40}},
+  HR:{d:["Gurugram","Faridabad","Rohtak","Hisar","Panipat","Karnal","Ambala","Yamunanagar","Kurukshetra","Sonipat"],c:{temperature:23,humidity:58,rainfall:70,ph:7.4,N:100,P:50,K:38}},
+  RJ:{d:["Jaipur","Jodhpur","Kota","Bikaner","Ajmer","Udaipur","Bharatpur","Alwar","Sikar","Nagaur"],c:{temperature:30,humidity:40,rainfall:45,ph:7.8,N:60,P:30,K:35}},
+  GJ:{d:["Ahmedabad","Surat","Vadodara","Rajkot","Bhavnagar","Jamnagar","Gandhinagar","Junagadh","Anand","Mehsana"],c:{temperature:28,humidity:62,rainfall:85,ph:7.0,N:75,P:42,K:48}},
+  AP:{d:["Visakhapatnam","Vijayawada","Guntur","Nellore","Kurnool","Tirupati","Rajahmundry","Kakinada","Ongole","Eluru"],c:{temperature:29,humidity:75,rainfall:150,ph:6.2,N:95,P:50,K:55}},
+  TN:{d:["Chennai","Coimbatore","Madurai","Tiruchirappalli","Salem","Tirunelveli","Vellore","Erode","Thoothukudi","Dindigul"],c:{temperature:30,humidity:78,rainfall:140,ph:6.0,N:88,P:48,K:52}},
+  KA:{d:["Bengaluru","Mysuru","Hubballi","Mangaluru","Belagavi","Ballari","Kalaburagi","Dharwad","Shivamogga","Tumakuru"],c:{temperature:25,humidity:72,rainfall:135,ph:6.3,N:82,P:44,K:47}},
+  WB:{d:["Kolkata","Howrah","Darjeeling","Jalpaiguri","Murshidabad","Nadia","Bardhaman","Malda","North 24 Parganas","Siliguri"],c:{temperature:27,humidity:82,rainfall:175,ph:5.8,N:92,P:46,K:58}},
+  BR:{d:["Patna","Gaya","Muzaffarpur","Bhagalpur","Darbhanga","Purnia","Nalanda","Saran","Vaishali","Sitamarhi"],c:{temperature:26,humidity:74,rainfall:118,ph:6.9,N:88,P:42,K:44}},
+  OR:{d:["Bhubaneswar","Cuttack","Berhampur","Rourkela","Sambalpur","Balasore","Puri","Koraput","Kendrapara","Mayurbhanj"],c:{temperature:28,humidity:80,rainfall:155,ph:5.9,N:78,P:38,K:50}},
+  AS:{d:["Guwahati","Dibrugarh","Silchar","Jorhat","Tinsukia","Nagaon","Tezpur","Lakhimpur","Dhubri","Barpeta"],c:{temperature:24,humidity:85,rainfall:200,ph:5.5,N:70,P:35,K:55}},
+  JH:{d:["Ranchi","Dhanbad","Jamshedpur","Bokaro","Hazaribagh","Deoghar","Giridih","Dumka","Chakradharpur","Palamu"],c:{temperature:24,humidity:72,rainfall:130,ph:6.1,N:72,P:36,K:42}},
+  CG:{d:["Raipur","Bilaspur","Durg","Bhilai","Korba","Rajnandgaon","Jagdalpur","Ambikapur","Raigarh","Dhamtari"],c:{temperature:27,humidity:70,rainfall:140,ph:6.4,N:76,P:40,K:46}},
+  UK:{d:["Dehradun","Haridwar","Nainital","Roorkee","Haldwani","Rishikesh","Tehri","Almora","Pithoragarh","Champawat"],c:{temperature:18,humidity:65,rainfall:160,ph:6.6,N:68,P:38,K:40}},
+  HP:{d:["Shimla","Mandi","Kangra","Solan","Kullu","Una","Hamirpur","Chamba","Bilaspur","Sirmaur"],c:{temperature:15,humidity:60,rainfall:145,ph:6.4,N:62,P:34,K:36}},
+  KL:{d:["Thiruvananthapuram","Kochi","Kozhikode","Thrissur","Kollam","Alappuzha","Palakkad","Malappuram","Kannur","Kottayam"],c:{temperature:28,humidity:88,rainfall:250,ph:5.5,N:85,P:40,K:60}},
+  TS:{d:["Hyderabad","Warangal","Nizamabad","Karimnagar","Khammam","Mahbubnagar","Nalgonda","Adilabad","Rangareddy","Suryapet"],c:{temperature:28,humidity:68,rainfall:118,ph:6.5,N:84,P:44,K:48}}
+};
+
+const QUICKCROPS=[
+  {n:"Rice",     p:"₹18,000–28,000",w:"Ideal for humid, waterlogged fields"},
+  {n:"Wheat",    p:"₹20,000–32,000",w:"Best cool-season staple crop"},
+  {n:"Chickpea", p:"₹26,000–40,000",w:"Nitrogen-fixing, moderate rainfall"},
+];
+
+/* ── language strings (English + Hindi) ── */
+const LANG={
+  en:{
+    tag:"AI-Powered Crop Recommendation System",
+    title:"Your Land Is Life!",
+    sub:"It is a long established fact that science-backed crop intelligence transforms yields. TerraX analyses your soil, climate & location to guide every Indian farmer toward their best harvest.",
+    btn1:"Analyse My Field", btn2:"Explore Field Map",
+    navCta:"Analyse Field",
+    ic1l:"98.7% Accuracy",    ic1d:"Random Forest + Claude AI on 2,200+ Kaggle samples",
+    ic2l:"Live Field Map",    ic2d:"Pin your location, see animated crop radius",
+    ic3l:"Mandi Prices",      ic3d:"Live rates from Agmarknet with ₹/acre profit estimates",
+    ic4l:"20+ States",        ic4d:"Auto-filled regional soil & climate defaults",
+    abEye:"About TerraX",
+    abTitle:"A Traditional\nIndian Farm…",
+    ab1:"When you picture a traditional Indian farm in classic, idyllic perfection — this is what TerraX brings to life. Science meets soil, data meets dharti.",
+    ab2:"All our farming intelligence nourishes every guest with AI-driven insights tailored to their exact field conditions — N, P, K, temperature, humidity, pH and rainfall.",
+    abBtn:"Analyse My Field",
+    radarT:"Field Radar",     radarS:"Click map or tap Locate to scan your area",
+    locBtn:"Locate My Field",
+    mktT:"Live Market Prices",
+    mktB:"Current mandi rates from Agmarknet — India's national agricultural market monitoring portal. Updated daily.",
+    fcT:"Soil & Field Data",  fcS:"Fill in your parameters for a personalised crop recommendation",
+    lState:"State",           lDist:"District",
+    aflBtn:"⚡ Auto-fill climate data",
+    langL:"Response Language",
+    lN:"Nitrogen (N)",lP:"Phosphorus (P)",lK:"Potassium (K)",
+    lTemp:"Temperature",lHum:"Humidity",lPH:"Soil pH",lRain:"Rainfall",
+    analyseBtn:"Analyse My Field",  analysing:"Analysing…",
+    resTitle:"Your Crop Recommendations",
+    lBC:"Best Crop Match",    lRO:"Crop Rotation Plan",
+    lCL:"Climate Adaptation", lPR:"Profit Estimate",
+    langToggle:"हिंदी",
+    lT:"Temp",lH:"Humidity",lR:"Rainfall",
+  },
+  hi:{
+    tag:"AI-संचालित फसल सिफारिश प्रणाली",
+    title:"आपकी भूमि जीवन है!",
+    sub:"यह एक सिद्ध तथ्य है कि विज्ञान-आधारित फसल सिफारिश उपज को बदल देती है। TerraX आपकी मिट्टी, जलवायु और स्थान का विश्लेषण करके हर किसान का मार्गदर्शन करता है।",
+    btn1:"खेत का विश्लेषण करें", btn2:"फील्ड मैप देखें",
+    navCta:"खेत विश्लेषण",
+    ic1l:"98.7% सटीकता",     ic1d:"2,200+ Kaggle नमूनों पर प्रशिक्षित मॉडल",
+    ic2l:"लाइव फील्ड मैप",   ic2d:"अपना स्थान पिन करें, बेहतरीन फसलें देखें",
+    ic3l:"मंडी भाव",         ic3d:"Agmarknet से लाइव दरें व लाभ अनुमान",
+    ic4l:"20+ राज्य",        ic4d:"भारत के सभी राज्यों के लिए जलवायु डेटा",
+    abEye:"TerraX के बारे में",
+    abTitle:"पारंपरिक\nभारतीय खेती…",
+    ab1:"जब आप एक पारंपरिक भारतीय खेत की कल्पना करते हैं — यही TerraX जीवंत करता है। विज्ञान मिलता है मिट्टी से, डेटा मिलता है धरती से।",
+    ab2:"हमारी सभी कृषि सुविधाएं हर किसान को AI-संचालित अंतर्दृष्टि प्रदान करती हैं — N, P, K, तापमान, आर्द्रता, pH और वर्षा — सब एक जगह।",
+    abBtn:"खेत का विश्लेषण करें",
+    radarT:"फील्ड रडार",      radarS:"स्थान के लिए मानचित्र पर क्लिक करें",
+    locBtn:"मेरा खेत खोजें",
+    mktT:"लाइव बाजार भाव",
+    mktB:"Agmarknet से वर्तमान मंडी दरें — भारत का राष्ट्रीय कृषि बाजार निगरानी पोर्टल। प्रतिदिन अपडेट।",
+    fcT:"मिट्टी और खेत डेटा",  fcS:"व्यक्तिगत फसल सिफारिश के लिए मापदंड भरें",
+    lState:"राज्य",           lDist:"जिला",
+    aflBtn:"⚡ जलवायु डेटा भरें",
+    langL:"उत्तर की भाषा",
+    lN:"नाइट्रोजन (N)",lP:"फास्फोरस (P)",lK:"पोटेशियम (K)",
+    lTemp:"तापमान",lHum:"आर्द्रता",lPH:"मिट्टी pH",lRain:"वर्षा",
+    analyseBtn:"खेत का विश्लेषण करें", analysing:"विश्लेषण हो रहा है…",
+    resTitle:"आपकी फसल सिफारिशें",
+    lBC:"सर्वश्रेष्ठ फसल",   lRO:"फसल चक्र योजना",
+    lCL:"जलवायु अनुकूलन",    lPR:"लाभ अनुमान",
+    langToggle:"English",
+    lT:"तापमान",lH:"आर्द्रता",lR:"वर्षा",
+  }
+};
+
+let lang="en";
+
+function set(id,v){const e=document.getElementById(id);if(e)e.textContent=v;}
+function goTo(id){document.getElementById(id)?.scrollIntoView({behavior:'smooth'});}
+
+function toggleLang(){
+  lang=lang==="en"?"hi":"en";
+  applyLang();
+}
+
+function applyLang(){
+  const L=LANG[lang];
+  set("h-tag",L.tag);
+  const ht=document.getElementById("h-title");if(ht)ht.textContent=L.title;
+  set("h-sub",L.sub);set("h-btn1",L.btn1);set("h-btn2",L.btn2);
+  set("nav-cta",L.navCta);
+  set("ic1l",L.ic1l);set("ic1d",L.ic1d);set("ic2l",L.ic2l);set("ic2d",L.ic2d);
+  set("ic3l",L.ic3l);set("ic3d",L.ic3d);set("ic4l",L.ic4l);set("ic4d",L.ic4d);
+  set("ab-eye",L.abEye);set("ab-title",L.abTitle);
+  set("ab-b1",L.ab1);set("ab-b2",L.ab2);set("ab-btn",L.abBtn);
+  set("radar-t",L.radarT);set("radar-s",L.radarS);set("loc-btn",L.locBtn);
+  set("mkt-title",L.mktT);set("mkt-body",L.mktB);
+  set("fc-title",L.fcT);set("fc-sub",L.fcS);
+  set("lbl-state",L.lState);set("lbl-dist",L.lDist);set("afl-btn",L.aflBtn);
+  set("lang-label",L.langL);
+  set("lbl-N",L.lN);set("lbl-P",L.lP);set("lbl-K",L.lK);
+  set("lbl-temp",L.lTemp);set("lbl-hum",L.lHum);set("lbl-ph",L.lPH);set("lbl-rain",L.lRain);
+  set("analyse-txt",L.analyseBtn);
+  set("res-title",L.resTitle);
+  set("lbl-bc",L.lBC);set("lbl-ro",L.lRO);set("lbl-cl",L.lCL);set("lbl-pr",L.lPR);
+  set("langBtn",L.langToggle);
+}
+
+/* ── MAP ── */
+let map,marker,circle;
+
+function initMap(){
+  map=L.map("lmap",{zoomControl:true}).setView([22.5,82],5);
+  L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png",{
+    maxZoom:18,attribution:"© OpenStreetMap"
+  }).addTo(map);
+  map.on("click",e=>pinMap(e.latlng.lat,e.latlng.lng));
+}
+
+function pinMap(lat,lng){
+  // Store coordinates for climate zone lookup
+  lastMapLat = lat;
+  lastMapLng = lng;
+  
+  if(marker)map.removeLayer(marker);
+  if(circle)map.removeLayer(circle);
+  const icon=L.divIcon({html:`<div style="width:16px;height:16px;background:#2e5c28;border-radius:50%;border:3px solid #fff;box-shadow:0 0 12px rgba(46,92,40,.8)"></div>`,iconSize:[16,16],iconAnchor:[8,8],className:""});
+  marker=L.marker([lat,lng],{icon}).addTo(map);
+  circle=L.circle([lat,lng],{radius:8000,color:"#2e5c28",fillColor:"#2e5c28",fillOpacity:.07,weight:2,dashArray:"8,6"}).addTo(map);
+  map.flyTo([lat,lng],9,{duration:1.2});
+  document.getElementById("pl").classList.add("on");
+  setTimeout(()=>["ct1","ct2","ct3"].forEach((id,i)=>setTimeout(()=>document.getElementById(id).classList.add("on"),i*200)),700);
+  document.getElementById("sdot").classList.add("on");
+  document.getElementById("stext").textContent=`Scanning: ${lat.toFixed(3)}°N, ${lng.toFixed(3)}°E`;
+  renderQuickCrops();
+}
+
+// Store last map click coordinates
+let lastMapLat = 22.5;
+let lastMapLng = 82;
+
+// Climate zones based on latitude/longitude
+function getClimateZone(lat, lng) {
+  // Rajasthan (hot, dry)
+  if (lat > 26 && lat < 31 && lng > 69 && lng < 76) {
+    return {N: 45, P: 35, K: 35, temperature: 32, humidity: 35, ph: 7.8, rainfall: 40};
+  }
+  // Punjab/Haryana (wheat belt)
+  if (lat > 29 && lat < 32 && lng > 73 && lng < 77) {
+    return {N: 115, P: 55, K: 40, temperature: 22, humidity: 58, ph: 7.5, rainfall: 70};
+  }
+  // Kerala/Karnataka coast (tropical, high rainfall)
+  if (lat > 8 && lat < 14 && lng > 74 && lng < 78) {
+    return {N: 88, P: 42, K: 58, temperature: 27, humidity: 88, ph: 5.5, rainfall: 280};
+  }
+  // Tamil Nadu (hot, moderate rainfall)
+  if (lat > 8 && lat < 14 && lng > 77 && lng < 81) {
+    return {N: 92, P: 48, K: 52, temperature: 30, humidity: 78, ph: 6.0, rainfall: 145};
+  }
+  // West Bengal/Assam (humid, high rainfall)
+  if (lat > 22 && lat < 28 && lng > 87 && lng < 95) {
+    return {N: 72, P: 36, K: 55, temperature: 25, humidity: 85, ph: 5.5, rainfall: 220};
+  }
+  // Maharashtra (moderate)
+  if (lat > 16 && lat < 22 && lng > 73 && lng < 80) {
+    return {N: 82, P: 45, K: 50, temperature: 27, humidity: 68, ph: 6.5, rainfall: 130};
+  }
+  // Gujarat (hot, dry)
+  if (lat > 20 && lat < 25 && lng > 68 && lng < 74) {
+    return {N: 70, P: 40, K: 45, temperature: 29, humidity: 60, ph: 7.2, rainfall: 80};
+  }
+  // Uttar Pradesh (Gangetic plain)
+  if (lat > 25 && lat < 29 && lng > 77 && lng < 84) {
+    return {N: 95, P: 40, K: 42, temperature: 25, humidity: 70, ph: 7.2, rainfall: 95};
+  }
+  // Madhya Pradesh (central)
+  if (lat > 21 && lat < 26 && lng > 74 && lng < 82) {
+    return {N: 85, P: 42, K: 45, temperature: 26, humidity: 65, ph: 6.8, rainfall: 110};
+  }
+  // Bihar/Jharkhand
+  if (lat > 22 && lat < 27 && lng > 83 && lng < 88) {
+    return {N: 88, P: 42, K: 44, temperature: 26, humidity: 74, ph: 6.5, rainfall: 120};
+  }
+  // Odisha
+  if (lat > 17 && lat < 23 && lng > 82 && lng < 87) {
+    return {N: 78, P: 38, K: 50, temperature: 28, humidity: 80, ph: 5.9, rainfall: 155};
+  }
+  // Andhra Pradesh/Telangana
+  if (lat > 13 && lat < 20 && lng > 77 && lng < 84) {
+    return {N: 95, P: 50, K: 55, temperature: 29, humidity: 72, ph: 6.2, rainfall: 145};
+  }
+  // Himachal/Uttarakhand (cool, hills)
+  if (lat > 29 && lat < 34 && lng > 75 && lng < 80) {
+    return {N: 65, P: 36, K: 38, temperature: 16, humidity: 62, ph: 6.5, rainfall: 150};
+  }
+  // Default (North/Central India)
+  return {N: 85, P: 42, K: 43, temperature: 25, humidity: 70, ph: 6.8, rainfall: 110};
+}
+
+async function renderQuickCrops(){
+  const box=document.getElementById("cropList");
+  box.innerHTML="<div style='padding:20px;text-align:center;color:#666;'>Analyzing field data...</div>";
+  
+  // Get climate data based on map coordinates
+  let params = getClimateZone(lastMapLat, lastMapLng);
+  
+  // Override with state selection if available
+  const st=document.getElementById("stateSelect").value;
+  if(st&&LD[st]){
+    params=LD[st].c;
+  }
+  
+  try{
+    const res=await fetch("/predict",{
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify(params)
+    });
+    const data=await res.json();
+    
+    box.innerHTML="";
+    if(data.success){
+      // Show ML predicted crop
+      const crops=[
+        {n:data.crop,p:"ML Prediction",w:"Based on Kaggle dataset analysis"}
+      ];
+      crops.forEach((c,i)=>{
+        const d=document.createElement("div");
+        d.className="crop-row";
+        d.innerHTML=`<div class="crk">🎯</div><div class="cri"><div class="crn">${c.n}</div><div class="crw">${c.w}</div></div><div><div class="crpv" style="color:#2e5c28;font-size:14px;">${c.p}</div></div>`;
+        box.appendChild(d);
+        setTimeout(()=>d.classList.add("on"),200+i*150);
+      });
+      // Update map tags with predicted crop
+      document.getElementById("ct1").textContent=`🌾 ${data.crop}`;
+      document.getElementById("ct2").textContent=`📍 ML Predicted`;
+      document.getElementById("ct3").textContent=`✓ 98% Accuracy`;
+    }else{
+      box.innerHTML="<div style='padding:20px;color:#c62828;'>Error: "+(data.error||"Analysis failed")+"</div>";
+    }
+  }catch(e){
+    box.innerHTML="<div style='padding:20px;color:#c62828;'>Error: "+e.message+"</div>";
+  }
+  document.getElementById("radarBtn").style.display="block";
+}
+
+function locateUser(){
+  const btn=document.querySelector(".locate-btn");
+  btn.innerHTML="<span>⏳</span><span>Locating…</span>";
+  if(!navigator.geolocation){btn.innerHTML=`<span>📍</span><span id="loc-btn">Locate My Field</span>`;alert("Geolocation not supported.");return;}
+  navigator.geolocation.getCurrentPosition(
+    p=>{pinMap(p.coords.latitude,p.coords.longitude);btn.innerHTML=`<span>✓</span><span>Location Found</span>`;},
+    ()=>{btn.innerHTML=`<span>📍</span><span id="loc-btn">Locate My Field</span>`;alert("Could not get location. Click on the map instead.");},
+    {timeout:8000}
+  );
+}
+
+/* ── FORM ── */
+function popDistricts(){
+  const st=document.getElementById("stateSelect").value;
+  const sel=document.getElementById("distSel");
+  sel.innerHTML="<option value=''>Select District</option>";
+  if(st&&LD[st])LD[st].d.forEach(d=>{const o=document.createElement("option");o.value=d;o.textContent=d;sel.appendChild(o);});
+}
+
+function autoFill(){
+  const st=document.getElementById("stateSelect").value;
+  if(!st||!LD[st]){showErr("Please select a state first.");return;}
+  const c=LD[st].c;
+  ["temperature","humidity","rainfall","ph","N","P","K"].forEach(f=>{
+    const n=document.getElementById(f),r=document.getElementById(f+"-r");
+    if(n&&c[f]!==undefined){n.value=c[f];if(r)r.value=c[f];}
+  });
+  const btn=document.getElementById("afl-btn"),orig=btn.textContent;
+  btn.textContent="✓ Filled!";setTimeout(()=>{btn.textContent=orig;},1800);
+}
+
+function sR(id){const r=document.getElementById(id+"-r");if(r)r.value=document.getElementById(id).value;}
+function sI(id){const n=document.getElementById(id);if(n)n.value=document.getElementById(id+"-r").value;}
+function showErr(m){document.getElementById("errMsg").textContent=m;document.getElementById("errBox").style.display="block";}
+
+async function analyse(){
+  const btn=document.getElementById("analyzeBtn");
+  document.getElementById("errBox").style.display="none";
+
+  for(const f of["N","P","K","temperature","humidity","ph","rainfall"]){
+    if(isNaN(parseFloat(document.getElementById(f).value))){showErr(`Please enter a valid number for "${f}".`);return;}
+  }
+
+  const L=LANG[lang];
+  btn.disabled=true;
+  btn.innerHTML=`<span class="spin"></span>${L.analysing}`;
+
+  const rl=document.querySelector("input[name='rlang']:checked").value;
+  const sEl=document.getElementById("stateSelect");
+  const sLabel=sEl.options[sEl.selectedIndex]?.text||"";
+  const dist=document.getElementById("distSel").value;
+  const loc=dist?`${dist}, ${sLabel}`:(sLabel||"India");
+
+  const payload={
+    N:+document.getElementById("N").value,
+    P:+document.getElementById("P").value,
+    K:+document.getElementById("K").value,
+    temperature:+document.getElementById("temperature").value,
+    humidity:+document.getElementById("humidity").value,
+    ph:+document.getElementById("ph").value,
+    rainfall:+document.getElementById("rainfall").value,
+    language:rl, location:loc
+  };
+
+  try{
+    const res=await fetch("/recommend",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)});
+    if(!res.ok)throw new Error(`Server error ${res.status}: ${res.statusText}`);
+    const data=await res.json();
+    if(!data.success)throw new Error(data.error||"Unknown server error");
+
+    if(data.ml_predicted){
+      document.getElementById("mlPred").textContent=data.ml_predicted;
+      document.getElementById("mlBadge").style.display="inline-flex";
+    }else{
+      document.getElementById("mlBadge").style.display="none";
+    }
+
+    document.getElementById("chips").innerHTML=[
+      ["N",payload.N+" kg/ha"],["P",payload.P+" kg/ha"],["K",payload.K+" kg/ha"],
+      [L.lT,payload.temperature+"°C"],[L.lH,payload.humidity+"%"],
+      ["pH",payload.ph],[L.lR,payload.rainfall+" mm"],["📍",loc]
+    ].map(([k,v])=>`<span class="chip"><strong>${k}:</strong> ${v}</span>`).join("");
+
+    const fmt=t=>(t||"—").replace(/\*\*(.*?)\*\*/g,"<strong>$1</strong>");
+    document.getElementById("res-bc").innerHTML=fmt(data.best_crop);
+    document.getElementById("res-ro").innerHTML=fmt(data.rotation);
+    document.getElementById("res-cl").innerHTML=fmt(data.climate);
+    document.getElementById("res-pr").innerHTML=fmt(data.profit);
+
+    document.getElementById("formCard").style.display="none";
+    const rs=document.getElementById("results-sec");
+    rs.style.display="block";rs.style.animation="riseIn .8s ease both";
+    rs.scrollIntoView({behavior:"smooth"});
+
+  }catch(err){showErr(err.message);}
+
+  btn.disabled=false;
+  btn.innerHTML=`<span id="analyse-txt">${L.analyseBtn}</span>`;
+}
+
+function resetForm(){
+  document.getElementById("results-sec").style.display="none";
+  document.getElementById("formCard").style.display="block";
+  goTo("form-sec");
+}
+
+window.addEventListener("load",initMap);
+</script>
+</body>
+</html>
